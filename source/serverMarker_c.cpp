@@ -81,9 +81,15 @@ int main(int argc, char* argv[]) {
     }
 
     // ArUco 辞書とパラメータの設定
-    cv::Ptr<cv::aruco::Dictionary> dictionary = cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50);
-    cv::Ptr<cv::aruco::DetectorParameters> parameters = cv::aruco::DetectorParameters::create();
-	short int radius = 0;
+    //old version
+    //cv::Ptr<cv::aruco::Dictionary> dictionary = cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50);
+    //cv::Ptr<cv::aruco::DetectorParameters> parameters = cv::aruco::DetectorParameters::create();
+	// new version
+    cv::aruco::Dictionary dictionary = cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50);
+    cv::aruco::DetectorParameters parameters;
+    cv::aruco::ArucoDetector detector(dictionary, parameters);
+    
+    short int radius = 0;
 	cv::Point center(0, 0);
 	if(p_edge == 1){ 
 		// 土俵のキャリブレーション
@@ -112,7 +118,9 @@ int main(int argc, char* argv[]) {
         // マーカー検出
         std::vector<int> markerIds;
         std::vector<std::vector<cv::Point2f>> markerCorners, rejectedCandidates;
-        cv::aruco::detectMarkers(frame, dictionary, markerCorners, markerIds, parameters, rejectedCandidates);
+        // old version
+        //cv::aruco::detectMarkers(frame, dictionary, markerCorners, markerIds, parameters, rejectedCandidates);
+        detector.detectMarkers(frame, markerCorners, markerIds, rejectedCandidates);
 
         // ロボットデータの送信処理99
         if (!markerIds.empty()) {
@@ -121,7 +129,7 @@ int main(int argc, char* argv[]) {
 
             for (size_t i = 0; i < markerIds.size(); i++) {
 
-                std::printf("marker %d at (%d,%d)\n", markerIds[i],(int)theDetectedRobot[i].cx, (int)theDetectedRobot[i].cy);
+                
                 
                 theDetectedRobot[i].dataIdentifier = (short int)markerIds[i];
                 
@@ -129,6 +137,8 @@ int main(int argc, char* argv[]) {
                 cv::Point2f front     = (markerCorners[i][0] + markerCorners[i][1]) * 0.5f;
                 cv::Point2f centerof4 = (markerCorners[i][0] + markerCorners[i][1] + markerCorners[i][2] + markerCorners[i][3]) * 0.25f;
                 cv::Point2f rear      = (markerCorners[i][2] + markerCorners[i][3]) * 0.5f;
+
+                
 
                 short int p_edge = static_cast<short int>(std::stoi(argv[1]));
                 if (p_edge != 0 && p_edge != 1) {
@@ -147,7 +157,10 @@ int main(int argc, char* argv[]) {
                 theDetectedRobot[i].cy = static_cast<short int>(centerof4.y);
                 theDetectedRobot[i].rx = static_cast<short int>(rear.x);
                 theDetectedRobot[i].ry = static_cast<short int>(rear.y);
+
+                std::printf("marker %d at (%d,%d)\n", markerIds[i],(int)theDetectedRobot[i].cx, (int)theDetectedRobot[i].cy);
             }
+            
 
             sendto(sock, theDetectedRobot.data(), numMarkers * sizeof(robotIdCoodinates), 0,
                    (struct sockaddr *)&broadcastAddr, sizeof(broadcastAddr));
