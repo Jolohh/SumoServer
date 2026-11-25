@@ -30,8 +30,10 @@ void displayDebugVisuals(cv::Mat& frame, const cv::Point& center, short int radi
 void displayPathAndRobots(const cv::Mat& frame, const std::vector<short int>& certainList, 
                           const std::vector<std::vector<cv::Point2f>>& markerCorners,
                           const std::vector<int>& markerIds);
+
 void displayRobots(const cv::Mat& frame, const std::vector<std::vector<cv::Point2f>>& markerCorners,
                           const std::vector<int>& markerIds);                          
+
 
 typedef struct {
     short int dataIdentifier;      // 送信データ識別子
@@ -118,6 +120,9 @@ int main(int argc, char* argv[]) {
             std::vector<robotIdCoodinates> theDetectedRobot(numMarkers);
 
             for (size_t i = 0; i < markerIds.size(); i++) {
+
+                std::printf("marker %d at (%d,%d)\n", markerIds[i],(int)theDetectedRobot[i].cx, (int)theDetectedRobot[i].cy);
+                
                 theDetectedRobot[i].dataIdentifier = (short int)markerIds[i];
                 
 				// computing the coordinates of the front, the centre and back of the robots
@@ -150,14 +155,15 @@ int main(int argc, char* argv[]) {
 
 
         //DisplayPathAndRobots(frame, certainList, markerCorners, markerIds);
-		displayRobots(frame, markerCorners, markerIds);
+    #ifndef HEADLESS
+        displayRobots(frame, markerCorners, markerIds);
         // デバッグ表示と経路表示（有効化済み）
         if (p_edge == 1) displayDebugVisuals(frame, center, radius);
         else cv::imshow("Frame", frame);;
         
     
         if ((cv::waitKey(30) & 0xFF) == 27) break;
-
+    #endif
     }
 
     cap.release();
